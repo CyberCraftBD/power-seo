@@ -147,6 +147,43 @@ describe('createExpressRedirectMiddleware', () => {
     expect(res.redirect).not.toHaveBeenCalled();
   });
 
+  it('redirects a canonical case rule instead of throwing', () => {
+    const middleware = createExpressRedirectMiddleware([
+      { source: '/A', destination: '/a', statusCode: 301 },
+    ]);
+    const req = { url: '/A' };
+    const res = {
+      redirect: vi.fn(),
+      status: vi.fn().mockReturnThis(),
+      end: vi.fn(),
+    };
+    const next = vi.fn();
+
+    middleware(req, res, next);
+    expect(res.redirect).toHaveBeenCalledWith(301, '/a');
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('passes a redirect loop error to next()', () => {
+    const middleware = createExpressRedirectMiddleware([
+      { source: '/a', destination: '/b', statusCode: 301 },
+      { source: '/b', destination: '/a', statusCode: 301 },
+    ]);
+    const req = { url: '/a' };
+    const res = {
+      redirect: vi.fn(),
+      status: vi.fn().mockReturnThis(),
+      end: vi.fn(),
+    };
+    const next = vi.fn();
+
+    middleware(req, res, next);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next.mock.calls[0]![0]).toBeInstanceOf(Error);
+    expect((next.mock.calls[0]![0] as Error).message).toContain('Redirect loop detected');
+    expect(res.redirect).not.toHaveBeenCalled();
+  });
+
   it('handles 410 Gone by setting status', () => {
     const middleware = createExpressRedirectMiddleware([
       { source: '/gone', destination: '', statusCode: 410 },
