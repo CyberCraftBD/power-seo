@@ -15,7 +15,7 @@ interface ExpressResponse {
   end(): void;
 }
 
-type NextFunction = () => void;
+type NextFunction = (err?: unknown) => void;
 
 /**
  * Create an Express-compatible middleware for redirect rules.
@@ -29,7 +29,13 @@ export function createExpressRedirectMiddleware(
   const engine = createRedirectEngine(rules, config);
 
   return (req: ExpressRequest, res: ExpressResponse, next: NextFunction): void => {
-    const result = engine.match(req.url);
+    let result: ReturnType<typeof engine.match>;
+    try {
+      result = engine.match(req.url);
+    } catch (err) {
+      next(err);
+      return;
+    }
     if (!result) {
       next();
       return;

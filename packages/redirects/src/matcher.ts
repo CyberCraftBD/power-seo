@@ -7,7 +7,7 @@ import type { RedirectEngineConfig } from './types.js';
  * Normalize a URL path for comparison.
  * Strips protocol/host if present, handles trailing slash and case sensitivity.
  */
-function normalizePath(url: string, config?: RedirectEngineConfig): string {
+export function normalizePath(url: string, config?: RedirectEngineConfig): string {
   let path = url;
 
   // Extract path from full URLs — match on the pathname only. Query strings

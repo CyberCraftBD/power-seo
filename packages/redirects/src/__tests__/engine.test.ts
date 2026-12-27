@@ -63,6 +63,34 @@ describe('createRedirectEngine', () => {
     expect(() => engine.match('/a')).toThrow('Redirect loop detected');
   });
 
+  it('canonicalizes case and trailing slash without reporting a loop', () => {
+    const caseEngine = createRedirectEngine([{ source: '/A', destination: '/a', statusCode: 301 }]);
+    expect(caseEngine.match('/A')!.resolvedDestination).toBe('/a');
+    expect(caseEngine.match('/a')).toBeNull();
+
+    const slashEngine = createRedirectEngine([
+      { source: '/a/', destination: '/a', statusCode: 301 },
+    ]);
+    expect(slashEngine.match('/a/')!.resolvedDestination).toBe('/a');
+    expect(slashEngine.match('/a')).toBeNull();
+  });
+
+  it('follows a chain that starts with a canonicalization hop', () => {
+    const engine = createRedirectEngine([
+      { source: '/A', destination: '/a', statusCode: 301 },
+      { source: '/a', destination: '/c', statusCode: 301 },
+    ]);
+    expect(engine.match('/A')!.resolvedDestination).toBe('/c');
+  });
+
+  it('detects loops case-insensitively', () => {
+    const engine = createRedirectEngine([
+      { source: '/A', destination: '/b', statusCode: 301 },
+      { source: '/B', destination: '/a', statusCode: 301 },
+    ]);
+    expect(() => engine.match('/A')).toThrow('Redirect loop detected');
+  });
+
   it('addRule adds a new rule', () => {
     const engine = createRedirectEngine([]);
     expect(engine.match('/test')).toBeNull();
