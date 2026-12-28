@@ -14,6 +14,18 @@ describe('truncateAtPixelWidth', () => {
     expect(result.truncated).toBe(false);
   });
 
+  it('counts a supplementary character once when the whole text fits', () => {
+    expect(truncateAtPixelWidth('📱', 7)).toEqual({ text: '📱', truncated: false });
+  });
+
+  it('keeps the last complete emoji that fits before the ellipsis', () => {
+    expect(truncateAtPixelWidth('📱📱📱📱', 17)).toEqual({ text: '📱...', truncated: true });
+  });
+
+  it('does not split a Bengali conjunct to fit the ellipsis', () => {
+    expect(truncateAtPixelWidth('স্মার্টফোন দাম', 20).text).toBe('...');
+  });
+
   it('truncates long text and appends ellipsis', () => {
     const longText = 'A'.repeat(200);
     const result = truncateAtPixelWidth(longText, 100);
